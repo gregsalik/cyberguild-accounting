@@ -115,7 +115,7 @@ export default function Faq() {
                 </div>
                 <p style={{ fontFamily: 'var(--font-inter)', fontSize: '13px', color: 'var(--ink-soft)', marginTop: '1rem', opacity: 0.7 }}>
                   More questions?{' '}
-                  <a href="mailto:hello@cyberguild.co" style={{ color: 'var(--green)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                  <a href="mailto:sameer@cyber-guild.com" style={{ color: 'var(--green)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
                     Email us directly →
                   </a>
                 </p>

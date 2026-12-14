@@ -19,7 +19,27 @@ export default function CtaSection() {
   const c = CONTENT[audience]
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-60px' })
-  const [submitted, setSubmitted] = useState(false)
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setStatus('sending')
+    try {
+      const formData = new FormData(e.currentTarget)
+      const body = new URLSearchParams()
+      formData.forEach((value, key) => {
+        body.append(key, value.toString())
+      })
+      const res = await fetch('/__forms.html', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+      })
+      setStatus(res.ok ? 'sent' : 'error')
+    } catch {
+      setStatus('error')
+    }
+  }
 
   return (
     <>
@@ -61,7 +81,7 @@ export default function CtaSection() {
             {/* Right: form */}
             <div style={{ position: 'relative', zIndex: 1 }}>
               <AnimatePresence mode="wait">
-                {submitted ? (
+                {status === 'sent' ? (
                   <motion.div key="thanks" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
                     style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '220px', textAlign: 'center', gap: '1rem' }}>
                     <div style={{ width: 48, height: 48, borderRadius: '50%', backgroundColor: 'rgba(143,209,172,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -71,30 +91,41 @@ export default function CtaSection() {
                     <p style={{ fontFamily: 'var(--font-inter)', fontSize: '13.5px', color: '#D8E3DA', margin: 0 }}>We&apos;ll be in touch within one business day.</p>
                   </motion.div>
                 ) : (
-                  <motion.form key="form" onSubmit={e => { e.preventDefault(); setSubmitted(true) }} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <motion.form key="form" name="contact" method="POST" action="/__forms.html" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <input type="hidden" name="form-name" value="contact" />
+                    <input type="hidden" name="bot-field" />
+                    <input type="hidden" name="audience" value={audience} />
                     {[
-                      { type: 'text',  ph: 'Name',                        req: true  },
-                      { type: 'email', ph: 'Work email',                   req: true  },
-                      { type: 'text',  ph: c.ctaCompanyPlaceholder,        req: false },
+                      { name: 'name',    type: 'text',  ph: 'Name',                  req: true  },
+                      { name: 'email',   type: 'email', ph: 'Work email',            req: true  },
+                      { name: 'company', type: 'text',  ph: c.ctaCompanyPlaceholder, req: false },
                     ].map(f => (
-                      <input key={f.ph} type={f.type} placeholder={f.ph} required={f.req}
+                      <input key={f.name} name={f.name} type={f.type} placeholder={f.ph} required={f.req}
                         style={{ backgroundColor: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 7, padding: '11px 14px', color: '#fff', fontFamily: 'var(--font-inter)', fontSize: '14px', outline: 'none', transition: 'border-color 0.2s' }}
                         onFocus={e => (e.target.style.borderColor = 'rgba(143,209,172,0.55)')}
                         onBlur={e => (e.target.style.borderColor = 'rgba(255,255,255,0.2)')}
                       />
                     ))}
-                    <textarea placeholder={c.ctaMessagePlaceholder} rows={3}
+                    <textarea name="message" placeholder={c.ctaMessagePlaceholder} rows={3}
                       style={{ backgroundColor: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 7, padding: '11px 14px', color: '#fff', fontFamily: 'var(--font-inter)', fontSize: '14px', outline: 'none', resize: 'vertical', transition: 'border-color 0.2s' }}
                       onFocus={e => (e.target.style.borderColor = 'rgba(143,209,172,0.55)')}
                       onBlur={e => (e.target.style.borderColor = 'rgba(255,255,255,0.2)')}
                     />
-                    <button type="submit"
-                      style={{ backgroundColor: 'var(--paper)', color: 'var(--green-deep)', fontFamily: 'var(--font-inter)', fontWeight: 600, fontSize: '14.5px', padding: '13px', borderRadius: 6, border: 'none', cursor: 'pointer', transition: 'background-color 0.15s' }}
-                      onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#fff')}
+                    <button type="submit" disabled={status === 'sending'}
+                      style={{ backgroundColor: 'var(--paper)', color: 'var(--green-deep)', fontFamily: 'var(--font-inter)', fontWeight: 600, fontSize: '14.5px', padding: '13px', borderRadius: 6, border: 'none', cursor: status === 'sending' ? 'not-allowed' : 'pointer', opacity: status === 'sending' ? 0.7 : 1, transition: 'background-color 0.15s, opacity 0.15s' }}
+                      onMouseEnter={e => { if (status !== 'sending') e.currentTarget.style.backgroundColor = '#fff' }}
                       onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'var(--paper)')}
                     >
-                      {c.ctaButton}
+                      {status === 'sending' ? 'Sending…' : c.ctaButton}
                     </button>
+                    {status === 'error' && (
+                      <p style={{ fontFamily: 'var(--font-inter)', fontSize: '12.5px', color: '#FFD2C2', margin: '4px 0 0', textAlign: 'center', lineHeight: 1.5 }}>
+                        Something went wrong — email us directly at{' '}
+                        <a href="mailto:sameer@cyber-guild.com" style={{ color: '#fff', textDecoration: 'underline' }}>
+                          sameer@cyber-guild.com
+                        </a>
+                      </p>
+                    )}
                   </motion.form>
                 )}
               </AnimatePresence>
